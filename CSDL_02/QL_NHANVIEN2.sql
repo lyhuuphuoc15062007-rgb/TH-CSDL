@@ -175,3 +175,102 @@ SELECT NV.TENNV, TN.TENTN
 FROM NHANVIEN NV
 INNER JOIN THANHNHAN TN ON NV.MANV = TN.MANV
 WHERE NV.PHAI = N'Nữ';
+--11. Với mỗi phòng ban liệt kê tên phòng ban và lương trung bình của những nhân viên làm việc cho phòng ban đó.
+SELECT PB.TENPB, AVG(NV.LUONG) AS 'LUONG TRUNG BINH'
+FROM PHONG_BAN PB
+JOIN NHANVIEN NV ON PB.MAPB = NV.MAPB
+GROUP BY PB.MAPB, PB.TENPB;
+-- 12. Cho biết danh sách nhân viên (MANV, HOTEN) không làm quản lý.
+SELECT MANV, TENNV
+FROM NHANVIEN
+WHERE MANV NOT IN (SELECT MANQL
+                   FROM NHANVIEN
+                   WHERE MANQL IS NOT NULL);
+--13. Cho biết danh sách những nhân viên làm quản lý (MANQL, HOTEN).
+SELECT MANV, TENNV
+FROM NHANVIEN
+WHERE MANV IN (SELECT MANQL
+               FROM NHANVIEN
+               WHERE MANQL IS NOT NULL);
+--14. Cho biết danh sách những nhân viên (MANV, HOTEN) không có thân nhân.
+SELECT NV.MANV, NV.TENNV
+FROM NHANVIEN NV
+LEFT JOIN THANHNHAN TN ON NV.MANV = TN.MANV
+WHERE TN.MANV IS  NULL;
+--15. Cho biết mã và họ tên nhân viên có lương thấp nhất.
+SELECT MANV, TENNV, FORMAT(LUONG, 'N0') AS LUONG_THAP_NHAT
+FROM NHANVIEN NV
+WHERE LUONG = (SELECT MIN (LUONG) FROM NHANVIEN);
+--16. Cho biết mã và họ tên nhân viên có lương cao nhất phòng Nhân sự.
+SELECT MANV, TENNV, FORMAT(LUONG, 'N0') AS LUONG_CAO_NHAT
+FROM NHANVIEN
+INNER JOIN PHONG_BAN ON NHANVIEN.MAPB = PHONG_BAN.MAPB
+WHERE PHONG_BAN.TENPB = N'Nhân sự' AND NHANVIEN.LUONG = (SELECT MAX (LUONG) FROM NHANVIEN);
+--17. Cho biết tên những đề án có ít nhất hai nhân viên tham gia.
+SELECT DA.TENDA
+FROM DEAN DA, PHANCONG PC
+WHERE DA.MADA = PC.MADA
+GROUP BY DA.MADA, DA.TENDA
+HAVING COUNT(DISTINCT PC.MANV) >= 2;                       
+--18. Những nhân viên nào (MANV, HOTEN) tham gia cả hai đề án DA003 và DA004?
+SELECT NV.MANV, NV.TENNV
+FROM NHANVIEN NV
+INNER JOIN PHANCONG PC ON NV.MANV = PC.MANV
+INNER JOIN DEAN DA ON PC.MADA = DA.MADA
+WHERE PC.MADA = 'DA003' OR PC.MADA = 'DA004';
+--19. Những nhân viên nào (HOTEN) có lương lớn hơn lương cao nhất của các nhân viên phòng Quản trị?
+SELECT NV1.*, PB1.TENPB
+FROM NHANVIEN NV1, PHONG_BAN PB1
+WHERE NV1.MAPB = PB1.MAPB AND NV1.LUONG > (SELECT MAX(NV2.LUONG)
+                   FROM NHANVIEN NV2, PHONG_BAN PB
+                   WHERE NV2.MAPB = PB.MAPB AND PB.TENPB = N'Quản trị'
+                   );
+
+--20. Phòng ban nào có số nhân viên nhiều hơn số nhân viên của phòng Kế hoạch?
+SELECT PB1.TENPB, COUNT (*) AS 'SO LUONG NV'
+FROM PHONG_BAN PB1
+INNER JOIN NHANVIEN NV1 ON PB1.MAPB = NV1.MAPB
+GROUP BY PB1.TENPB
+HAVING COUNT (*) > ( SELECT COUNT (*)
+                    FROM PHONG_BAN PB2, NHANVIEN NV2
+                    WHERE PB2.MAPB = NV2.MAPB AND PB2.TENPB =N'Kế hoạch');
+--21. Liệt kê ba nhân viên (MANV, HOTEN) có mức lương cao nhất.     
+SELECT TOP 3 NV.MANV , NV.TENNV
+FROM NHANVIEN NV
+ORDER BY NV.LUONG DESC;
+--22. Cập nhật tăng 10% lương cho những nhân viên đã từng tham gia ít nhất hai đề án.
+UPDATE NHANVIEN
+SET LUONG = LUONG + (LUONG * 0.1)
+WHERE MANV IN (
+                SELECT MANV
+                FROM PHANCONG
+                GROUP BY MANV
+                HAVING COUNT (DISTINCT MADA) >= 2)
+--23. Cho biết mã và họ tên những nhân viên tham gia tất cả các đề án.
+SELECT NV.MANV, NV.TENNV
+FROM NHANVIEN NV
+JOIN PHANCONG PC ON NV.MANV = PC.MANV
+GROUP BY NV.MANV, NV.TENNV
+HAVING COUNT(DISTINCT PC.MADA) = (
+    SELECT COUNT(*)
+    FROM DEAN
+);
+--24. Có bao nhiêu đề án bắt đầu từ ngày 01/01/2016?
+SELECT COUNT (*) AS 'SO LUONG DE AN'
+FROM DEAN DA
+WHERE DA.NGAYBD = '2016-01-01';
+--25. Tầng 1 nhà A có bao nhiêu phòng ban?
+SELECT COUNT (*) AS 'SO LUONG PB O TANG 1 NHA A'
+FROM PHONG_BAN 
+WHERE DIADIEM = N'Tầng 1 nhà A';
+--26. Cho biết danh sách những nhân viên làm quản lý (MANV, HOTEN) và số lượng nhân viên thuộc nhân viên đó quản lý.
+SELECT NV1.MANV, NV1.TENNV, COUNT(NV2.MANV) AS SOLUONG
+FROM NHANVIEN NV1, NHANVIEN NV2
+WHERE NV1.MANV = NV2.MANQL
+GROUP BY NV1.MANV, NV1.TENNV;
+--27. Cho biết danh sách những nhân viên quản lý (MANV, HOTEN) quản lý từ 2 nhân viên trở lên.
+SELECT NV1.MANV, NV1.TENNV, COUNT(NV2.MANV) AS SOLUONG
+FROM NHANVIEN NV1, NHANVIEN NV2
+WHERE NV1.MANV = NV2.MANQL
+GROUP BY NV1.MANV, NV1.TENNV
+HAVING COUNT (*) >= 2;
